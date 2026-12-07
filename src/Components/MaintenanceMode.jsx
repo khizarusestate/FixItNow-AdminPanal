@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { AlertTriangle, Power, Loader } from 'lucide-react';
+import { AlertTriangle, Power, Loader, LockKeyhole, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 
 export default function MaintenanceMode() {
@@ -15,6 +15,9 @@ export default function MaintenanceMode() {
   const [message, setMessage] = useState('App is in maintenance. Please try again later.');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [enteredPin, setEnteredPin] = useState('');
+  const [pinError, setPinError] = useState('');
 
   // Fetch current maintenance status
   useEffect(() => {
@@ -41,17 +44,23 @@ export default function MaintenanceMode() {
     }
   };
 
-  const handleToggle = async () => {
-    // Require the super-admin PIN only when enabling maintenance mode.
-    if (!maintenanceEnabled) {
-      const enteredPin = window.prompt('Enter super admin PIN to enable maintenance mode:');
-      if (enteredPin === null) return;
-      if (enteredPin !== '11335577') {
-        setError('Incorrect PIN. Maintenance mode was not enabled.');
-        setSuccess('');
-        return;
-      }
+  const handleToggle = () => {
+    setEnteredPin('');
+    setPinError('');
+    setPinModalOpen(true);
+  };
+
+  const handlePinSubmit = async (e) => {
+    e.preventDefault();
+
+    if (enteredPin !== '11335577') {
+      setPinError('Incorrect PIN. Maintenance mode was not changed.');
+      setEnteredPin('');
+      return;
     }
+
+    setPinModalOpen(false);
+    setPinError('');
 
     try {
       setSaving(true);
@@ -78,6 +87,7 @@ export default function MaintenanceMode() {
       setError('Failed to update maintenance mode');
     } finally {
       setSaving(false);
+      setEnteredPin('');
     }
   };
 
@@ -203,6 +213,74 @@ export default function MaintenanceMode() {
           <p className="text-sm text-red-800">
             The customer website is showing your maintenance message. Admin panel access is not affected.
           </p>
+        </div>
+      )}
+      {/* Super Admin PIN Modal */}
+      {pinModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="maintenance-pin-title"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-6 py-5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                <LockKeyhole size={22} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 id="maintenance-pin-title" className="text-lg font-bold text-slate-900">Super Admin Verification</h3>
+                <p className="text-sm text-slate-500">Enter your PIN to continue</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPinModalOpen(false)}
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700"
+                aria-label="Close PIN dialog"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handlePinSubmit} className="space-y-5 px-6 py-6">
+              <div className="space-y-2">
+                <label htmlFor="maintenance-admin-pin" className="block text-sm font-semibold text-slate-700">Admin PIN</label>
+                <input
+                  id="maintenance-admin-pin"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  autoFocus
+                  maxLength={8}
+                  value={enteredPin}
+                  onChange={(e) => {
+                    setEnteredPin(e.target.value.replace(/\\D/g, '').slice(0, 8));
+                    setPinError('');
+                  }}
+                  placeholder="Enter 8-digit PIN"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-xl tracking-[0.45em] text-slate-900 outline-none transition placeholder:text-sm placeholder:tracking-normal focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                />
+                {pinError && <p className="text-sm font-medium text-red-600">{pinError}</p>}
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPinModalOpen(false)}
+                  className="flex-1 rounded-xl border border-slate-300 px-4 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={enteredPin.length !== 8}
+                  className="flex-1 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+                >
+                  Verify & Continue
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
