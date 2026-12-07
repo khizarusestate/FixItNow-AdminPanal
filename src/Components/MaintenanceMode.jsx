@@ -254,7 +254,7 @@ export default function MaintenanceMode() {
                   maxLength={8}
                   value={enteredPin}
                   onChange={(e) => {
-                    setEnteredPin(e.target.value.replace(/\\D/g, '').slice(0, 8));
+                    setEnteredPin(e.target.value.replace(/\D/g, '').slice(0, 8));
                     setPinError('');
                   }}
                   placeholder="Enter 8-digit PIN"
