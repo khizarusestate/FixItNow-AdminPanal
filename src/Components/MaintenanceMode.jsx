@@ -42,6 +42,17 @@ export default function MaintenanceMode() {
   };
 
   const handleToggle = async () => {
+    // Require the super-admin PIN only when enabling maintenance mode.
+    if (!maintenanceEnabled) {
+      const enteredPin = window.prompt('Enter super admin PIN to enable maintenance mode:');
+      if (enteredPin === null) return;
+      if (enteredPin !== '11335577') {
+        setError('Incorrect PIN. Maintenance mode was not enabled.');
+        setSuccess('');
+        return;
+      }
+    }
+
     try {
       setSaving(true);
       setError('');
