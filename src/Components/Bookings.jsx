@@ -31,6 +31,7 @@ import { RefreshCw } from "lucide-react";
 import ListToolbar, { StatCard } from "./shared/ListToolbar";
 import CompletionTicks from "./CompletionTicks";
 import { resolveMediaUrl } from "../lib/media";
+import { BOOKING_CLEANUP_AGE_OPTIONS } from "../utils/bookingCleanup";
 
 const STATUS_CONFIG = {
   pending: {
@@ -1569,7 +1570,7 @@ export default function Bookings() {
                 disabled={cleanupLoading}
                 className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-blue-500"
               >
-                {[7, 15, 30, 60, 90].map((days) => (
+                {BOOKING_CLEANUP_AGE_OPTIONS.map((days) => (
                   <option key={days} value={days}>{days} days or older</option>
                 ))}
               </select>
