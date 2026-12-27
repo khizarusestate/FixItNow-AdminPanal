@@ -1576,10 +1576,6 @@ export default function Bookings() {
               </select>
             </label>
 
-            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              All bookings older than the selected age will be permanently deleted.
-            </div>
-
             {cleanupError && (
               <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{cleanupError}</p>
             )}
