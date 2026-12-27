@@ -1586,17 +1586,34 @@ export default function Bookings() {
 
             {cleanupPreview && (
               <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p className="text-sm text-slate-600">Eligible bookings older than {cleanupPreview.days} days</p>
-                <p className="mt-1 text-3xl font-bold text-slate-900">{cleanupPreview.total}</p>
+                <p className="text-sm font-semibold text-slate-700">All non-archived bookings older than {cleanupPreview.days} days</p>
+                <p className="mt-1 text-3xl font-bold text-slate-900">{cleanupPreview.oldTotal ?? 0}</p>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  {Object.entries(cleanupPreview.byStatus || {}).map(([status, count]) => (
+                  {Object.entries(cleanupPreview.oldByStatus || {}).map(([status, count]) => (
                     <span key={status} className="rounded-full bg-white px-3 py-1 font-medium text-slate-700 ring-1 ring-slate-200">
                       {status}: {count}
                     </span>
                   ))}
                 </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3">
+                  <div>
+                    <p className="text-xs text-slate-500">Terminal bookings</p>
+                    <p className="text-xl font-bold text-slate-900">{cleanupPreview.terminalCount ?? 0}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Eligible to archive</p>
+                    <p className="text-xl font-bold text-slate-900">{cleanupPreview.eligibleTotal ?? cleanupPreview.total}</p>
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-slate-500">
+                  {cleanupPreview.excludedTerminalCount ?? 0} completed/rejected/cancelled booking(s) excluded by financial-safety checks.
+                </p>
                 {cleanupPreview.total === 0 && (
-                  <p className="mt-2 text-sm text-slate-500">No eligible bookings found for this age.</p>
+                  <p className="mt-2 text-sm text-amber-700">
+                    {cleanupPreview.oldTotal > 0
+                      ? "Old bookings exist, but none currently pass the safe-archive rules. Check the status and exclusion counts above."
+                      : "No bookings are older than this selected age."}
+                  </p>
                 )}
               </div>
             )}
