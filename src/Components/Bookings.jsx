@@ -20,6 +20,7 @@ import {
   Star,
   Receipt,
   Printer,
+  Trash2,
 } from "lucide-react";
 
 import { useEffect, useState, useCallback } from "react";
@@ -775,6 +776,12 @@ export default function Bookings() {
     worker: null,
   });
 
+  const [cleanupDays, setCleanupDays] = useState(30);
+  const [cleanupPreview, setCleanupPreview] = useState(null);
+  const [cleanupLoading, setCleanupLoading] = useState(false);
+  const [cleanupError, setCleanupError] = useState("");
+  const [cleanupModalOpen, setCleanupModalOpen] = useState(false);
+
   const { clearBadge } = useSocket();
 
   const fetchBookings = useCallback(async () => {
@@ -1015,6 +1022,41 @@ export default function Bookings() {
     }
   };
 
+  const handleCleanupPreview = async () => {
+    try {
+      setCleanupLoading(true);
+      setCleanupError("");
+      setCleanupPreview(null);
+      const response = await apiRequest("/admin/bookings/cleanup/preview", {
+        method: "POST",
+        body: JSON.stringify({ days: cleanupDays }),
+      });
+      setCleanupPreview(response?.data || null);
+    } catch (err) {
+      setCleanupError(err?.message || "Could not preview old bookings.");
+    } finally {
+      setCleanupLoading(false);
+    }
+  };
+
+  const handleCleanupConfirm = async () => {
+    try {
+      setCleanupLoading(true);
+      setCleanupError("");
+      const response = await apiRequest("/admin/bookings/cleanup", {
+        method: "DELETE",
+        body: JSON.stringify({ days: cleanupDays }),
+      });
+      setCleanupPreview(null);
+      await fetchBookings();
+      setError(response?.message || "Old bookings archived successfully.");
+    } catch (err) {
+      setCleanupError(err?.message || "Could not archive old bookings.");
+    } finally {
+      setCleanupLoading(false);
+    }
+  };
+
   const getStatusConfig = (status) => {
     return STATUS_CONFIG[status] || STATUS_CONFIG.pending;
   };
@@ -1132,6 +1174,23 @@ export default function Bookings() {
             setFilterStatus(filterStatus === "rejected" ? "all" : "rejected")
           }
         />
+      </div>
+
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => {
+            setCleanupPreview(null);
+            setCleanupError("");
+            setCleanupDays(30);
+            setCleanupLoading(false);
+            setCleanupModalOpen(true);
+          }}
+          className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 shadow-sm transition-colors hover:bg-red-50"
+        >
+          <Trash2 size={16} />
+          Delete old bookings
+        </button>
       </div>
 
       <ListToolbar
@@ -1467,6 +1526,102 @@ export default function Bookings() {
           onAssign={handleAssignWorker}
           assigning={processing === rankingModal.booking?.id}
         />
+      )}
+
+      {cleanupModalOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Delete old bookings</h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Select how old a booking must be before it can be archived.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCleanupModalOpen(false)}
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                aria-label="Close cleanup dialog"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <label className="mt-5 block text-sm font-semibold text-slate-700">
+              Booking age
+              <select
+                value={cleanupDays}
+                onChange={(event) => {
+                  setCleanupDays(Number(event.target.value));
+                  setCleanupPreview(null);
+                  setCleanupError("");
+                }}
+                disabled={cleanupLoading}
+                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-blue-500"
+              >
+                {[7, 15, 30, 60, 90].map((days) => (
+                  <option key={days} value={days}>{days} days or older</option>
+                ))}
+              </select>
+            </label>
+
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              Only completed, rejected and cancelled bookings are considered. Active jobs, worker claims, unpaid amounts and unresolved commission records are protected. Eligible records are archived, not permanently erased.
+            </div>
+
+            {cleanupError && (
+              <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{cleanupError}</p>
+            )}
+
+            {cleanupPreview && (
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-sm text-slate-600">Eligible bookings older than {cleanupPreview.days} days</p>
+                <p className="mt-1 text-3xl font-bold text-slate-900">{cleanupPreview.total}</p>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                  {Object.entries(cleanupPreview.byStatus || {}).map(([status, count]) => (
+                    <span key={status} className="rounded-full bg-white px-3 py-1 font-medium text-slate-700 ring-1 ring-slate-200">
+                      {status}: {count}
+                    </span>
+                  ))}
+                </div>
+                {cleanupPreview.total === 0 && (
+                  <p className="mt-2 text-sm text-slate-500">No eligible bookings found for this age.</p>
+                )}
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setCleanupModalOpen(false)}
+                disabled={cleanupLoading}
+                className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              {!cleanupPreview ? (
+                <button
+                  type="button"
+                  onClick={handleCleanupPreview}
+                  disabled={cleanupLoading}
+                  className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                >
+                  {cleanupLoading ? "Checking..." : "Preview eligible bookings"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCleanupConfirm}
+                  disabled={cleanupLoading || cleanupPreview.total === 0}
+                  className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                >
+                  {cleanupLoading ? "Archiving..." : `Confirm archive (${cleanupPreview.total})`}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {workerDetailsModal.open && (
