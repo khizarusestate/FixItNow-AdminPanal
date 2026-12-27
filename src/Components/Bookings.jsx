@@ -780,6 +780,7 @@ export default function Bookings() {
   const [cleanupPreview, setCleanupPreview] = useState(null);
   const [cleanupLoading, setCleanupLoading] = useState(false);
   const [cleanupError, setCleanupError] = useState("");
+  const [cleanupSuccess, setCleanupSuccess] = useState("");
   const [cleanupModalOpen, setCleanupModalOpen] = useState(false);
 
   const { clearBadge } = useSocket();
@@ -1048,8 +1049,9 @@ export default function Bookings() {
         body: JSON.stringify({ days: cleanupDays }),
       });
       setCleanupPreview(null);
+      setCleanupModalOpen(false);
+      setCleanupSuccess(response?.message || "Old bookings archived successfully.");
       await fetchBookings();
-      setError(response?.message || "Old bookings archived successfully.");
     } catch (err) {
       setCleanupError(err?.message || "Could not archive old bookings.");
     } finally {
@@ -1079,6 +1081,12 @@ export default function Bookings() {
 
   return (
     <div className="space-y-6">
+      {cleanupSuccess && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          <span>{cleanupSuccess}</span>
+          <button type="button" onClick={() => setCleanupSuccess("")} className="rounded-lg px-2 py-1 font-semibold hover:bg-emerald-100">Dismiss</button>
+        </div>
+      )}
       {error && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
           <div className="flex items-center gap-2">
@@ -1182,6 +1190,7 @@ export default function Bookings() {
           onClick={() => {
             setCleanupPreview(null);
             setCleanupError("");
+            setCleanupSuccess("");
             setCleanupDays(30);
             setCleanupLoading(false);
             setCleanupModalOpen(true);
