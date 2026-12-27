@@ -1051,10 +1051,10 @@ export default function Bookings() {
       });
       setCleanupPreview(null);
       setCleanupModalOpen(false);
-      setCleanupSuccess(response?.message || "Old bookings archived successfully.");
+      setCleanupSuccess(response?.message || "Old bookings permanently deleted.");
       await fetchBookings();
     } catch (err) {
-      setCleanupError(err?.message || "Could not archive old bookings.");
+      setCleanupError(err?.message || "Could not delete old bookings.");
     } finally {
       setCleanupLoading(false);
     }
@@ -1545,7 +1545,7 @@ export default function Bookings() {
               <div>
                 <h2 className="text-xl font-bold text-slate-900">Delete old bookings</h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Select how old a booking must be before it can be archived.
+                  Select the age of bookings to permanently delete.
                 </p>
               </div>
               <button
@@ -1577,7 +1577,7 @@ export default function Bookings() {
             </label>
 
             <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              Only completed, rejected and cancelled bookings are considered. Active jobs, worker claims, unpaid amounts and unresolved commission records are protected. Eligible records are archived, not permanently erased.
+              All bookings older than the selected age will be permanently deleted.
             </div>
 
             {cleanupError && (
@@ -1586,35 +1586,15 @@ export default function Bookings() {
 
             {cleanupPreview && (
               <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p className="text-sm font-semibold text-slate-700">All non-archived bookings older than {cleanupPreview.days} days</p>
-                <p className="mt-1 text-3xl font-bold text-slate-900">{cleanupPreview.oldTotal ?? 0}</p>
+                <p className="text-sm font-semibold text-slate-700">Bookings older than {cleanupPreview.days} days</p>
+                <p className="mt-1 text-3xl font-bold text-slate-900">{cleanupPreview.total ?? 0}</p>
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  {Object.entries(cleanupPreview.oldByStatus || {}).map(([status, count]) => (
+                  {Object.entries(cleanupPreview.byStatus || {}).map(([status, count]) => (
                     <span key={status} className="rounded-full bg-white px-3 py-1 font-medium text-slate-700 ring-1 ring-slate-200">
                       {status}: {count}
                     </span>
                   ))}
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-200 pt-3">
-                  <div>
-                    <p className="text-xs text-slate-500">Terminal bookings</p>
-                    <p className="text-xl font-bold text-slate-900">{cleanupPreview.terminalCount ?? 0}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-500">Eligible to archive</p>
-                    <p className="text-xl font-bold text-slate-900">{cleanupPreview.eligibleTotal ?? cleanupPreview.total}</p>
-                  </div>
-                </div>
-                <p className="mt-2 text-xs text-slate-500">
-                  {cleanupPreview.excludedTerminalCount ?? 0} completed/rejected/cancelled booking(s) excluded by financial-safety checks.
-                </p>
-                {cleanupPreview.total === 0 && (
-                  <p className="mt-2 text-sm text-amber-700">
-                    {cleanupPreview.oldTotal > 0
-                      ? "Old bookings exist, but none currently pass the safe-archive rules. Check the status and exclusion counts above."
-                      : "No bookings are older than this selected age."}
-                  </p>
-                )}
               </div>
             )}
 
@@ -1634,7 +1614,7 @@ export default function Bookings() {
                   disabled={cleanupLoading}
                   className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
                 >
-                  {cleanupLoading ? "Checking..." : "Preview eligible bookings"}
+                  {cleanupLoading ? "Checking..." : "Preview bookings"}
                 </button>
               ) : (
                 <button
@@ -1643,7 +1623,7 @@ export default function Bookings() {
                   disabled={cleanupLoading || cleanupPreview.total === 0}
                   className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
                 >
-                  {cleanupLoading ? "Archiving..." : `Confirm archive (${cleanupPreview.total})`}
+                  {cleanupLoading ? "Deleting..." : `Permanently delete (${cleanupPreview.total})`}
                 </button>
               )}
             </div>
